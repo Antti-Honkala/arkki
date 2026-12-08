@@ -11,9 +11,13 @@ internal static class External
 {
     public static int Skipped { get; private set; }
     private static readonly HashSet<string> Missing = [];
+    internal readonly record struct ProcessResult(int Exit, string StandardOutput, string StandardError)
+    {
+        public string Output => StandardOutput + StandardError;
+    }
 
     /// <summary>Runs a tool on the file; null when the tool is not installed.</summary>
-    public static (int Exit, string Output)? Run(string tool, byte[] pdf, params string[] args)
+    public static ProcessResult? Run(string tool, byte[] pdf, params string[] args)
     {
         if (Missing.Contains(tool)) { Skipped++; return null; }
         if (tool.StartsWith("pdf", StringComparison.Ordinal) && Probed.Add(tool) && !IsPoppler(tool))
@@ -42,9 +46,9 @@ internal static class External
             if (!p.WaitForExit(120_000))
             {
                 p.Kill(entireProcessTree: true);
-                return (-1, $"{tool} did not finish in two minutes.");
+                return new(-1, "", $"{tool} did not finish in two minutes.");
             }
-            return (p.ExitCode, text.GetAwaiter().GetResult() + errors.GetAwaiter().GetResult());
+            return new(p.ExitCode, text.GetAwaiter().GetResult(), errors.GetAwaiter().GetResult());
         }
         catch (System.ComponentModel.Win32Exception)
         {
@@ -99,10 +103,22 @@ internal static class External
     /// <summary>Runs a Python snippet with pypdf on the file (as sys.argv[1]); null when Python or pypdf is missing.</summary>
     public static string? PyPdf(byte[] pdf, string script)
     {
-        var probe = Run("python3", pdf, "-c", "import pypdf", "{file}");
-        if (probe is null || probe.Value.Exit != 0) { Skipped++; return null; }
+        if (!HasPythonModule(pdf, "pypdf")) return null;
         var r = Run("python3", pdf, "-c", "import sys, pypdf\n" + script, "{file}");
-        return r?.Output;
+        if (r is not { } result) return null;
+        if (result.Exit == 0) return result.StandardOutput;
+        Assert.Check("pypdf script runs successfully", false, result.Output);
+        return null;
+    }
+
+    public static bool HasPythonModule(byte[] pdf, string module)
+    {
+        var probe = Run("python3", pdf, "-c", $"import {module}", "{file}");
+        if (probe is not { } result) return false;
+        if (result.Exit == 0) return true;
+        Skipped++;
+        Console.WriteLine($"skip  Python could not import {module}: {result.Output.Trim()}");
+        return false;
     }
 
     /// <summary>Renders the first page with pdftoppm to RGB pixels; null when poppler is not installed.</summary>

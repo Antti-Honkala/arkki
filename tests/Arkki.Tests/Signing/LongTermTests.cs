@@ -227,8 +227,7 @@ internal static class LongTermTests
     /// </summary>
     private static void PyHankoLongTerm(byte[] pdf, TestPki pki, string name, int timestamps)
     {
-        var probe = External.Run("python3", pdf, "-c", "import pyhanko.sign.validation", "{file}");
-        if (probe is null || probe.Value.Exit != 0) { Console.WriteLine("skip  pyHanko is not installed: its checks are skipped"); return; }
+        if (!External.HasPythonModule(pdf, "pyhanko.sign.validation")) return;
         string rootPath = Path.Combine(Path.GetTempPath(), $"arkki-root-{Guid.NewGuid():N}.pem");
         File.WriteAllText(rootPath, pki.RootPem);
         try
@@ -255,13 +254,13 @@ with open(sys.argv[1], 'rb') as f:
 """;
             var r = External.Run("python3", pdf, "-c", script, "{file}", rootPath);
             if (r is null) return;
-            string[] lines = r.Value.Output.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
+            string[] lines = r.Value.StandardOutput.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
             string[] sigs = lines.Where(l => l.StartsWith("SIG ", StringComparison.Ordinal)).ToArray();
             string[] stamps = lines.Where(l => l.StartsWith("TS ", StringComparison.Ordinal)).ToArray();
             Check($"{name}: pyHanko validates the signature with the file's own revocation data, revocation required",
-                sigs.Length == 1 && sigs[0].EndsWith("True True True True", StringComparison.Ordinal), r.Value.Output);
+                r.Value.Exit == 0 && sigs.Length == 1 && sigs[0].EndsWith("True True True True", StringComparison.Ordinal), r.Value.Output);
             Check($"{name}: pyHanko validates {timestamps} document timestamp(s) the same way",
-                stamps.Length == timestamps && stamps.All(l => l.EndsWith("True True True", StringComparison.Ordinal)), r.Value.Output);
+                r.Value.Exit == 0 && stamps.Length == timestamps && stamps.All(l => l.EndsWith("True True True", StringComparison.Ordinal)), r.Value.Output);
         }
         finally { File.Delete(rootPath); }
     }

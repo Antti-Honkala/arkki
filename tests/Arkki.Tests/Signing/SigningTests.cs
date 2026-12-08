@@ -152,8 +152,7 @@ internal static class SigningTests
     /// <summary>pyHanko: intact, valid, trusted to the test root, and the timestamp valid and trusted.</summary>
     internal static void PyHanko(byte[] pdf, TestPki pki, string name, bool expectTimestamp)
     {
-        var probe = External.Run("python3", pdf, "-c", "import pyhanko.sign.validation", "{file}");
-        if (probe is null || probe.Value.Exit != 0) { Console.WriteLine("skip  pyHanko is not installed: its checks are skipped"); return; }
+        if (!External.HasPythonModule(pdf, "pyhanko.sign.validation")) return;
         string rootPath = Path.Combine(Path.GetTempPath(), $"arkki-root-{Guid.NewGuid():N}.pem");
         File.WriteAllText(rootPath, pki.RootPem);
         try
@@ -174,10 +173,11 @@ with open(sys.argv[1], 'rb') as f:
 """;
             var r = External.Run("python3", pdf, "-c", script, "{file}", rootPath);
             if (r is null) return;
-            string[] lines = r.Value.Output.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries).Where(l => !l.Contains("Warning", StringComparison.OrdinalIgnoreCase)).ToArray();
+            string[] lines = r.Value.StandardOutput.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
             Check($"{name}: pyHanko validates every signature as intact, valid and trusted",
-                lines.Length > 0 && lines.All(l => l.Split(' ') is [_, "True", "True", "True", _]), r.Value.Output);
-            if (expectTimestamp) Check($"{name}: pyHanko validates the timestamp", lines.All(l => l.EndsWith("True")), r.Value.Output);
+                r.Value.Exit == 0 && lines.Length > 0 && lines.All(l => l.Split(' ') is [_, "True", "True", "True", _]), r.Value.Output);
+            if (expectTimestamp) Check($"{name}: pyHanko validates the timestamp",
+                r.Value.Exit == 0 && lines.Length > 0 && lines.All(l => l.EndsWith("True")), r.Value.Output);
         }
         finally { File.Delete(rootPath); }
     }
