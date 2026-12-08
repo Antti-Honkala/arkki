@@ -23,7 +23,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      # External validators check every generated file; without them those checks are skipped, not failed.
+      # External validators are optional locally and required in the Linux job.
       - uses: actions/setup-python@v7
         if: runner.os == 'Linux'
         with:
@@ -35,11 +35,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qpdf poppler-utils fonts-urw-base35
           python -m pip install pypdf pyhanko
+          python3 -c 'import pypdf, pyhanko.sign.validation'
 
       - name: Build
         run: dotnet build Arkki.slnx -c Release -warnaserror -p:ContinuousIntegrationBuild=true
 
       - name: Test
+        env:
+          ARKKI_REQUIRE_EXTERNAL: ${{ runner.os == 'Linux' && '1' || '0' }}
         run: dotnet run -c Release --no-build --project tests/Arkki.Tests
 
       - name: Pack
@@ -47,6 +50,10 @@ jobs:
         run: |
           dotnet pack src/Arkki.Pdf -c Release --no-build -p:ContinuousIntegrationBuild=true -o artifacts
           dotnet pack src/Arkki.Pdf.Signing -c Release --no-build -p:ContinuousIntegrationBuild=true -o artifacts
+
+      - name: Install and test packed packages
+        if: runner.os == 'Linux'
+        run: bash tools/test-packages.sh artifacts "$(dotnet msbuild src/Arkki.Pdf -getProperty:Version)"
 
       - uses: actions/upload-artifact@v7
         if: runner.os == 'Linux'

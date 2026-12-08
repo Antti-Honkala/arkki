@@ -16,7 +16,7 @@ The complete PDF libraries for .NET are commercial, or free only under the AGPL 
 - `Arkki.Pdf`: writer, layout engine, TrueType/OpenType fonts, PNG/JPEG images, barcodes, reader, merging, page operations, stamping, forms, links, bookmarks, attachments, encryption. No dependencies.
 - `Arkki.Pdf.Signing`: PAdES digital signatures from B-B to B-LTA, visible or invisible, with a local or an external key, and their verification with revocation checking. Depends only on Microsoft's `System.Security.Cryptography.Pkcs`.
 
-Install: `dotnet add package Arkki.Pdf --prerelease`
+Install: download the `.nupkg` files to `./packages` from GitHub Releases and follow the [README](https://github.com/geezery/arkki#arkki).
 
 ## What it does
 
@@ -58,5 +58,4 @@ Bad arguments fail with `ArgumentException` and its kin. A file that cannot be r
 - [Homepage](https://geezery.github.io/arkki/)
 - [Source code and README](https://github.com/geezery/arkki): the API with code samples
 - [Changelog](https://github.com/geezery/arkki/blob/main/CHANGELOG.md)
-- [Arkki.Pdf on NuGet](https://www.nuget.org/packages/Arkki.Pdf)
-- [Arkki.Pdf.Signing on NuGet](https://www.nuget.org/packages/Arkki.Pdf.Signing)
+- [Arkki package downloads](https://github.com/geezery/arkki/releases)

@@ -52,11 +52,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qpdf poppler-utils fonts-urw-base35
           python -m pip install pypdf pyhanko
+          python3 -c 'import pypdf, pyhanko.sign.validation'
 
       - name: Build
         run: dotnet build Arkki.slnx -c Release -warnaserror -p:ContinuousIntegrationBuild=true -p:Version="$VERSION"
 
       - name: Test
+        env:
+          ARKKI_REQUIRE_EXTERNAL: '1'
         run: dotnet run -c Release --no-build --project tests/Arkki.Tests
 
       - name: Pack
@@ -65,6 +68,9 @@ jobs:
           dotnet pack src/Arkki.Pdf.Signing -c Release --no-build -p:ContinuousIntegrationBuild=true -p:Version="$VERSION" -o artifacts
           ls -l artifacts
           test -f "artifacts/Arkki.Pdf.$VERSION.nupkg" && test -f "artifacts/Arkki.Pdf.Signing.$VERSION.nupkg"
+
+      - name: Install and test packed packages
+        run: bash tools/test-packages.sh artifacts "$VERSION"
 
       - name: Checksums
         working-directory: artifacts

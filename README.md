@@ -3,7 +3,7 @@
 [![Arkki: PDF for .NET, in pure managed C#. Layout engine, forms, encryption and PAdES signatures. No dependencies, no native code.](https://raw.githubusercontent.com/geezery/arkki/main/docs/assets/hero.png)](https://geezery.github.io/arkki/)
 
 [![CI](https://github.com/geezery/arkki/actions/workflows/ci.yml/badge.svg)](https://github.com/geezery/arkki/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/vpre/Arkki.Pdf?label=Arkki.Pdf)](https://www.nuget.org/packages/Arkki.Pdf)
+[![Release](https://img.shields.io/github/v/release/geezery/arkki?include_prereleases)](https://github.com/geezery/arkki/releases)
 [![License: MPL-2.0](https://img.shields.io/badge/license-MPL--2.0-1f5eff)](https://github.com/geezery/arkki/blob/main/LICENSE)
 
 PDF for .NET, written in C#: create documents with a paginating layout engine, open and edit existing
@@ -19,9 +19,19 @@ License 2.0.
 
 Requires .NET 10.
 
+Download `Arkki.Pdf.1.0.0-rc.2.nupkg` from the [GitHub release](https://github.com/geezery/arkki/releases/tag/v1.0.0-rc.2)
+into a `packages` folder beside your project's `.csproj`. Run these commands from that project directory:
+
+```sh
+dotnet add package Arkki.Pdf --version 1.0.0-rc.2 --source ./packages
 ```
-dotnet add package Arkki.Pdf --prerelease
-dotnet add package Arkki.Pdf.Signing --prerelease   # only for digital signatures
+
+For digital signatures, download `Arkki.Pdf.Signing.1.0.0-rc.2.nupkg` into the same folder.
+Restore from both sources so NuGet can also fetch Microsoft's cryptography dependency:
+
+```sh
+dotnet add package Arkki.Pdf.Signing --version 1.0.0-rc.2 --no-restore
+dotnet restore --source ./packages --source https://api.nuget.org/v3/index.json
 ```
 
 [Homepage](https://geezery.github.io/arkki/) · [Wiki](https://github.com/geezery/arkki/wiki) ·
@@ -271,7 +281,8 @@ dotnet run -c Release --project tests/Arkki.Tests
 
 The tests run anywhere; where `qpdf`, poppler (`pdftotext`, `pdfinfo`, `pdftoppm`, `pdfsig`, `pdffonts`),
 Python with `pypdf` and `pyHanko` are installed, every generated file is also checked by them (CI installs
-them on Linux). `ARKKI_FUZZ_ITERATIONS` and `ARKKI_FUZZ_SEED` widen the fuzz run.
+them on Linux and fails if an external check is skipped). `ARKKI_FUZZ_ITERATIONS` and `ARKKI_FUZZ_SEED`
+widen the fuzz run.
 
 The `samples` folder shows a complete Finnish Finvoice invoice with the bank barcode and the credit transfer
 form; it is an example to copy, not part of the library.
