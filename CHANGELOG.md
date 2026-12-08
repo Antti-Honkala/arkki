@@ -10,6 +10,8 @@ Found by porting a production invoice from another library to Arkki.
 ### Added
 
 - `PdfCanvas.TextCentered` draws text centred on a point, next to `Text` and `TextRight`.
+- `PdfDocument.PdfA3b` saves new invoices and reports with XMP metadata, an sRGB output intent,
+  and optional associated XML data. CI validates example output with veraPDF.
 
 ### Changed
 

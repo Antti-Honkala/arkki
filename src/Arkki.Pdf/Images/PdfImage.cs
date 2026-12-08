@@ -30,6 +30,9 @@ public sealed class PdfImage
     /// <summary>Size of the encoded image data in bytes, soft mask included: what embedding it adds to a file.</summary>
     public int EncodedLength => _data.Length + (_mask?.Data.Length ?? 0);
 
+    internal bool IsCmyk => _entries.StartsWith("/ColorSpace /DeviceCMYK", StringComparison.Ordinal);
+    internal bool HasSoftMask => _mask is not null;
+
     /// <summary>Loads a PNG or JPEG image.</summary>
     public static PdfImage Load(byte[] data) => Load(data, 0, 0);
 

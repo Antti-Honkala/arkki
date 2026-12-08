@@ -49,11 +49,16 @@ No. There is no browser engine in Arkki. You build the document from layout
 elements; see [[Layout]].
 
 **What is not included?**
-Tagged PDF / PDF/UA, PDF/A, right-to-left and complex-script shaping (Arabic,
+Tagged PDF / PDF/UA, PDF/A profiles other than 3b, right-to-left and complex-script shaping (Arabic,
 Indic), rendering pages to images, SVG, and CFF font subsetting. In forms: push
 buttons, JavaScript actions and calculated fields. In signing: RSA-PSS with an
 external signer, signature policies, locking fields with a signature, and
 signing encrypted PDFs; the full list is on [[Encryption and Signing]].
+
+**Can I archive invoices with their XML?**
+Yes, for new documents. Set `PdfDocument.PdfA3b` before saving and attach the
+XML as `application/xml`. See the [PDF/A-3b example](https://github.com/geezery/arkki#archive-new-documents-as-pdfa-3b)
+for the supported content and how to run veraPDF.
 
 **Can a signature be visible, long-term, or made with a key on a device?**
 Yes to all three. A signature can be drawn on its page with text, a picture

@@ -3,11 +3,13 @@ using Arkki.Samples.Finvoice;
 using Arkki.Pdf;
 using Arkki.Pdf.Fonts;
 
-// Usage: Arkki.Samples.Invoice [finvoice.xml] [logo.png] [output.pdf]
+// Usage: Arkki.Samples.Invoice [--pdfa] [finvoice.xml] [logo.png] [output.pdf]
+bool archival = args is ["--pdfa", ..];
+if (archival) args = args[1..];
 string root = FindRepositoryRoot();
 string xmlPath = args.Length > 0 ? args[0] : Path.Combine(root, "samples", "data", "finvoice-sample.xml");
 string logoPath = args.Length > 1 ? args[1] : Path.Combine(root, "samples", "data", "logo.png");
-string outPath = args.Length > 2 ? args[2] : Path.Combine(root, "samples", "output", "invoice.pdf");
+string outPath = args.Length > 2 ? args[2] : Path.Combine(root, "samples", "output", archival ? "invoice-pdfa.pdf" : "invoice.pdf");
 
 // Fonts are parsed once and shared by every document rendered in the process.
 var theme = new InvoiceTheme
@@ -20,10 +22,14 @@ var theme = new InvoiceTheme
 };
 
 FinvoiceInvoice invoice = FinvoiceReader.Load(xmlPath);
-byte[] pdf = FinvoiceRenderer.RenderToArray(invoice, theme);
+PdfDocument document = FinvoiceRenderer.Render(invoice, theme);
+document.PdfA3b = archival;
+if (archival) document.Attach(Path.GetFileName(xmlPath), File.ReadAllBytes(xmlPath), "application/xml");
+byte[] pdf = document.ToArray();
 Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
 File.WriteAllBytes(outPath, pdf);
 Console.WriteLine($"Wrote {outPath} ({pdf.Length / 1024.0:F1} kB), {invoice.Rows.Count} rows.");
+if (archival) return;
 
 // Rough throughput figures: render the same invoice repeatedly after a warm-up.
 foreach (var level in new[] { System.IO.Compression.CompressionLevel.Optimal, System.IO.Compression.CompressionLevel.Fastest })

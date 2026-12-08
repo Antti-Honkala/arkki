@@ -27,6 +27,7 @@ Install: `dotnet add package Arkki.Pdf --prerelease`
 - Barcodes: Code 128, EAN-13 and QR code as vectors; others plug in through `IBarcodeSymbology`.
 - Reading: `PdfReader` handles cross-reference tables and streams, object streams, incremental updates, damaged cross-references (rebuilt by scanning) and encrypted files (RC4 40/128-bit, AES-128, AES-256). It extracts text and reads metadata and form fields.
 - Editing: `PdfDocument.Open` then stamp over pages, insert, remove, move and rotate pages, add bookmarks and attachments; `PdfDocument.Merge` and `PdfDocument.ExtractPages`.
+- Archival: `PdfDocument.PdfA3b = true` saves new, unsigned documents with XMP metadata, an sRGB output intent and optional XML attachments; tested with veraPDF. No imported pages, annotations or encryption in this mode.
 - Forms: text fields, check boxes, radio buttons, combo boxes and list boxes. Fields of existing forms are filled by name, new fields are created on pages, and the fields of any file can be read. Filled fields get appearance streams, so they show in every viewer.
 - Encryption: writes AES-256 (PDF 2.0, revision 6) with user and owner passwords and permissions.
 - Signatures: `PdfSigner` appends each signature as an incremental update, so earlier signatures stay valid. RSA and ECDSA keys, SHA-256/384/512. A signature is invisible, or drawn on its page with `PdfSignatureOptions.Appearance` (`PdfSignatureAppearance`: a box in points from the page's top-left corner, default or custom text, an embedded font, a PNG or JPEG image, a border, or a drawing callback). It goes into a new field or into an empty signature field the document already has (`PdfPage.AddSignatureField`, signed by `FieldName`). Certification signatures (`PdfCertificationLevel`) must be the document's first signature. The key can be held outside the process through `IExternalSigner` (RSA PKCS #1 v1.5, or ECDSA as r and s side by side or as a DER sequence). `Timestamp` makes the signature PAdES B-T.
@@ -37,7 +38,7 @@ Install: `dotnet add package Arkki.Pdf --prerelease`
 
 ## Not included
 
-- Tagged PDF / PDF/UA, PDF/A
+- Tagged PDF / PDF/UA, PDF/A profiles other than 3b
 - Right-to-left and complex-script shaping (Arabic, Indic)
 - Rendering pages to images, SVG
 - CFF font subsetting

@@ -50,12 +50,14 @@ public sealed class PdfFont
         {
             int g = Face.GlyphIndex(r.Value);
             if (g != 0) _used.TryAdd(g, r.Value);
+            else HasMissingGlyph = true;
             b.Hex16(g);
         }
         b.Byte((byte)'>');
     }
 
     internal bool IsUsed => _used.Count > 0;
+    internal bool HasMissingGlyph { get; private set; }
 
     /// <summary>Writes the Type0 font, its CID descendant, descriptor, subset font program and ToUnicode map.</summary>
     internal void Write(PdfWriter w, int fontId)

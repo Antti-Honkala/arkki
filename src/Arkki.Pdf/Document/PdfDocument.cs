@@ -54,6 +54,12 @@ public sealed class PdfDocument
     /// <summary>Password protection and permissions; null (default) saves the file unencrypted.</summary>
     public PdfEncryption? Encryption { get; set; }
 
+    /// <summary>
+    /// Writes a new document as PDF/A-3b with an sRGB output intent. Supports embedded TrueType fonts,
+    /// RGB and grayscale images, and XML attachments. Imported pages, encryption and annotations are not supported in this mode.
+    /// </summary>
+    public bool PdfA3b { get; set; }
+
     /// <summary>Adds a font to the document; only the glyphs used are embedded.</summary>
     public PdfFont AddFont(TrueTypeFont face)
     {
@@ -231,6 +237,12 @@ public sealed class PdfDocument
         if (_pages.Count == 0) throw new InvalidOperationException("A PDF document needs at least one page.");
 
         DateTimeOffset created = Info.CreationDate ?? DateTimeOffset.Now;
+        byte[]? archivalMetadata = null;
+        if (PdfA3b)
+        {
+            ValidatePdfA3b();
+            archivalMetadata = PdfA3bWriter.Metadata(Info, created);
+        }
         string date = FormatDate(created);
         byte[] id16 = SHA256.HashData(Encoding.UTF8.GetBytes($"{Info.Title}|{date}|{_pages.Count}|{ContentFingerprint()}"))[..16];
 
@@ -294,6 +306,7 @@ public sealed class PdfDocument
         resources.Ascii(" >>");
         w.WriteObject(resourcesId, resources);
 
+        bool archivalTransparency = PdfA3b && (_opacities.Any(o => o < 1) || _images.Any(image => image.HasSoftMask));
         for (int i = 0; i < _pages.Count; i++)
         {
             PdfPage page = _pages[i];
@@ -315,6 +328,7 @@ public sealed class PdfDocument
                 .Num(page.Width).Sp().Num(page.Height).Ascii("] /Resources ").Int(resourcesId)
                 .Ascii(" 0 R /Contents ").Int(contentIds[i]).Ascii(" 0 R");
             if (page.Rotation != 0) b.Ascii(" /Rotate ").Int(page.Rotation);
+            if (archivalTransparency) b.Ascii(" /Group << /S /Transparency /CS /DeviceRGB >>");
             if (annots.Count > 0)
             {
                 b.Ascii(" /Annots [");
@@ -332,7 +346,7 @@ public sealed class PdfDocument
         w.WriteObject(pagesId, b);
 
         int outlineId = WriteOutline(w, ctx);
-        int namesId = WriteAttachments(w, created);
+        int namesId = WriteAttachments(w, created, out var associated);
 
         b.Reset();
         b.Ascii("<< /Type /Catalog /Pages ").Int(pagesId).Ascii(" 0 R");
@@ -344,6 +358,16 @@ public sealed class PdfDocument
         if (PrintAtActualSize) b.Ascii(" /ViewerPreferences << /PrintScaling /None >>");
         if (outlineId > 0) b.Ascii(" /Outlines ").Int(outlineId).Ascii(" 0 R /PageMode /UseOutlines");
         if (namesId > 0) b.Ascii(" /Names ").Int(namesId).Ascii(" 0 R");
+        if (archivalMetadata is not null)
+        {
+            PdfA3bWriter.WriteCatalogEntries(w, b, archivalMetadata);
+            if (associated.Count > 0)
+            {
+                b.Ascii(" /AF [");
+                foreach (int id in associated) b.Int(id).Ascii(" 0 R ");
+                b.Ascii("]");
+            }
+        }
         WriteAcroForm(b, ctx, importer);
         b.Ascii(" >>");
         w.WriteObject(catalogId, b);
@@ -404,8 +428,24 @@ public sealed class PdfDocument
         return (ids[0], ids[^1], visible);
     }
 
-    private int WriteAttachments(PdfWriter w, DateTimeOffset date)
+    private void ValidatePdfA3b()
     {
+        if (Encryption is not null) throw new InvalidOperationException("PDF/A-3b does not allow encryption.");
+        if (_pages.Any(p => p.IsImported || p.Annotations.Count != 0))
+            throw new InvalidOperationException("PDF/A-3b mode supports only new pages without annotations or form fields.");
+        if (_pages.Any(p => p.Width is < 3 or > 14400 || p.Height is < 3 or > 14400))
+            throw new InvalidOperationException("PDF/A-3b page dimensions must be between 3 and 14400 points.");
+        if (_fonts.Any(f => f.IsUsed && f.Face.IsCff) || _images.Any(i => i.IsCmyk))
+            throw new InvalidOperationException("PDF/A-3b mode supports TrueType fonts and RGB or grayscale images.");
+        if (_fonts.Any(f => f.HasMissingGlyph))
+            throw new InvalidOperationException("PDF/A-3b requires the selected fonts to contain every drawn glyph.");
+        if (_attachments.Any(a => a.MimeType is not ("application/xml" or "text/xml")))
+            throw new InvalidOperationException("PDF/A-3b mode supports XML attachments with MIME type application/xml or text/xml.");
+    }
+
+    private int WriteAttachments(PdfWriter w, DateTimeOffset date, out List<int> associated)
+    {
+        associated = [];
         if (_attachments.Count == 0) return 0;
         var specs = new List<(string Name, int Id)>();
         foreach (PdfAttachment a in _attachments)
@@ -424,8 +464,10 @@ public sealed class PdfDocument
                 b.Ascii(" /Desc ");
                 PdfSerializer.WriteString(b, PdfSerializer.TextBytes(a.Description), hex: true);
             }
-            b.Ascii(" /EF << /F ").Int(fileId).Ascii(" 0 R /UF ").Int(fileId).Ascii(" 0 R >> /AFRelationship /Unspecified >>");
+            b.Ascii(" /EF << /F ").Int(fileId).Ascii(" 0 R /UF ").Int(fileId).Ascii(" 0 R >> /AFRelationship ")
+                .Ascii(PdfA3b ? "/Data >>" : "/Unspecified >>");
             w.WriteObject(specId, b);
+            if (PdfA3b) associated.Add(specId);
             specs.Add((a.Name, specId));
         }
         // The name tree's keys must be in byte order; a repeated name gets a numbered key so none is lost.

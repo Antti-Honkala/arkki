@@ -139,6 +139,27 @@ The reader (`PdfReader`) handles cross-reference tables and streams, object stre
 damaged cross-references (rebuilt by scanning) and encrypted files (RC4 40/128-bit, AES-128, AES-256 with a
 user or owner password). It extracts text (`ExtractText`) and reads metadata (`Info`).
 
+## Archive new documents as PDF/A-3b
+
+Set `doc.PdfA3b = true` on a newly generated invoice or report before saving. Arkki embeds an sRGB
+output profile and XMP metadata. For example, to archive a rendered invoice with its source data:
+
+```csharp
+doc.PdfA3b = true;
+doc.Attach("finvoice.xml", File.ReadAllBytes("finvoice.xml"), "application/xml");
+File.WriteAllBytes("invoice-archive.pdf", doc.ToArray());
+```
+
+XML attachments (`application/xml` or `text/xml`) are associated as document data; Arkki does not
+validate the XML against an invoice schema. Use TrueType fonts that cover the drawn text and RGB or
+grayscale images. This mode rejects imported pages, encryption, forms and other annotations. Signing
+and converting an existing PDF to PDF/A are outside this mode's scope.
+
+Run `dotnet run -c Release --project samples/Arkki.Samples.Invoice -- --pdfa` for the complete sample.
+To check the output independently, run `verapdf --flavour 3b samples/output/invoice-pdfa.pdf`.
+The embedded [Compact ICC sRGB profile](https://github.com/saucecontrol/Compact-ICC-Profiles/tree/bdd84663061bc4ae95ca70decff54f581e27f702)
+is provided under CC0 1.0.
+
 ## Forms
 
 ```csharp
@@ -259,7 +280,7 @@ and a decompression bomb (streams decoding past 256 MB are refused).
 
 ## Not included
 
-Tagged PDF / PDF/UA, PDF/A, right-to-left and complex-script shaping (Arabic, Indic), rendering pages to
+Tagged PDF / PDF/UA, PDF/A profiles other than 3b, right-to-left and complex-script shaping (Arabic, Indic), rendering pages to
 images, SVG, and CFF font subsetting.
 
 ## Build and test

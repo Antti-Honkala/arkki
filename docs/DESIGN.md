@@ -127,10 +127,10 @@ Open points, to be checked against a printed original:
 Library:
 
 1. Table rows that split across pages.
-2. PDF/A-3b (XMP, output intent) and embedded file attachments; veraPDF in CI.
+2. Extend the initial PDF/A-3b mode beyond new, unsigned documents without annotations.
 3. Kerning (GPOS/kern), hyphenation and CFF-based OpenType fonts.
 4. Templates as data (JSON) and a lambda-style builder on top of the element tree.
 5. Tagged PDF / PDF/UA.
 
-Finvoice sample: payment QR on the form, Finvoice XML attached to a PDF/A-3 invoice, Swedish
+Finvoice sample: payment QR on the form, Swedish
 and English texts.

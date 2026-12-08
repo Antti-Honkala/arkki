@@ -55,3 +55,29 @@ jobs:
           path: |
             artifacts/*.nupkg
             artifacts/*.snupkg
+
+  pdfa:
+    name: Validate PDF/A-3b with veraPDF
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install veraPDF
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location \
+            https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.4-installer.zip \
+            --output verapdf.zip
+          echo '04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23  verapdf.zip' | sha256sum --check
+          unzip -q verapdf.zip
+          java "-DINSTALL_PATH=$RUNNER_TEMP/verapdf" \
+            -jar verapdf-greenfield-1.30.4/verapdf-izpack-installer-1.30.4.jar -options-system
+          echo "$RUNNER_TEMP/verapdf" >> "$GITHUB_PATH"
+      - name: Validate PDF/A-3b output
+        run: dotnet run -c Release --project tests/Arkki.Tests -- --pdfa

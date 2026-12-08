@@ -1,5 +1,12 @@
 using Arkki.Tests;
 
+if (args is ["--pdfa"])
+{
+    PdfA3bTests.Run(validate: true);
+    Console.WriteLine($"{Assert.Passed} passed, {Assert.Failed} failed");
+    return Assert.Failed == 0 ? 0 : 1;
+}
+
 // Library
 Code128Tests.Run();
 BarcodeTests.Run();
@@ -17,6 +24,7 @@ ProductionTests.Run();
 ValidationTests.Run();
 ReadmeTests.Run();
 PdfDocumentTests.Run();
+PdfA3bTests.Run();
 PdfReaderTests.Run();
 MergeTests.Run();
 TextExtractionTests.Run();
