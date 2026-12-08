@@ -155,8 +155,16 @@ validate the XML against an invoice schema. Use TrueType fonts that cover the dr
 grayscale images. This mode rejects imported pages, encryption, forms and other annotations. Signing
 and converting an existing PDF to PDF/A are outside this mode's scope.
 
-Run `dotnet run -c Release --project samples/Arkki.Samples.Invoice -- --pdfa` for the complete sample.
-To check the output independently, run `verapdf --flavour 3b samples/output/invoice-pdfa.pdf`.
+Run the invoice sample with `--pdfa`. To also validate the Finvoice XML before rendering, download
+[Finanssiala's Finvoice 3.0 XSD](https://file.finanssiala.fi/finvoice/Finvoice3.0.xsd) and pass its local path:
+
+```sh
+dotnet run -c Release --project samples/Arkki.Samples.Invoice -- --pdfa --schema /path/to/Finvoice3.0.xsd
+verapdf --flavour 3b samples/output/invoice-pdfa.pdf
+```
+
+The XSD check accepts standalone Finvoice 3.0 messages, not SOAP envelopes, and does not check
+business rules outside the schema. veraPDF checks the PDF container separately.
 The embedded [Compact ICC sRGB profile](https://github.com/saucecontrol/Compact-ICC-Profiles/tree/bdd84663061bc4ae95ca70decff54f581e27f702)
 is provided under CC0 1.0.
 

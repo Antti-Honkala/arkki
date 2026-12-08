@@ -80,4 +80,9 @@ jobs:
             -jar verapdf-greenfield-1.30.4/verapdf-izpack-installer-1.30.4.jar -options-system
           echo "$RUNNER_TEMP/verapdf" >> "$GITHUB_PATH"
       - name: Validate PDF/A-3b output
-        run: dotnet run -c Release --project tests/Arkki.Tests -- --pdfa
+        run: |
+          schema="$RUNNER_TEMP/Finvoice3.0.xsd"
+          curl --fail --silent --show-error --location \
+            https://file.finanssiala.fi/finvoice/Finvoice3.0.xsd --output "$schema"
+          echo "03ba971b4eeb002e06e7d503a89ed58b67cf0516284b206bf25f664799d3b4c8  $schema" | sha256sum --check
+          dotnet run -c Release --project tests/Arkki.Tests -- --pdfa "$schema"

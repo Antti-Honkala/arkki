@@ -1,3 +1,4 @@
+using System.Xml.Schema;
 using Arkki.Pdf;
 using Arkki.Pdf.Reading;
 using Arkki.Samples.Finvoice;
@@ -7,7 +8,7 @@ namespace Arkki.Tests;
 
 internal static class PdfA3bTests
 {
-    public static void Run(bool validate = false)
+    public static void Run(bool validate = false, string? schemaPath = null)
     {
         var theme = new InvoiceTheme
         {
@@ -26,8 +27,15 @@ internal static class PdfA3bTests
         PdfDict? spec = reader.Resolve((reader.Resolve(reader.Catalog?.Get("AF")) as PdfArray)?.Items.SingleOrDefault()) as PdfDict;
         Equal("PDF/A associates the XML as data", "Data", (reader.Resolve(spec?.Get("AFRelationship")) as PdfName)?.Encoded);
         var ef = reader.Resolve(spec?.Get("EF")) as PdfDict;
-        Check("PDF/A preserves the exact invoice XML", reader.Resolve(ef?.Get("F")) is PdfStream embedded
-            && StreamDecoder.Decode(embedded, reader.Resolve).AsSpan().SequenceEqual(xml));
+        byte[]? attachment = reader.Resolve(ef?.Get("F")) is PdfStream embedded ? StreamDecoder.Decode(embedded, reader.Resolve) : null;
+        Check("PDF/A preserves the exact invoice XML", attachment is not null && attachment.AsSpan().SequenceEqual(xml));
+        if (schemaPath is not null && attachment is not null)
+        {
+            using var source = new MemoryStream(attachment, writable: false);
+            FinvoiceReader.ValidateSchema(source, schemaPath);
+            using var invalid = new MemoryStream("<Finvoice Version=\"3.0\"><NotAnInvoiceElement /></Finvoice>"u8.ToArray());
+            Throws<XmlSchemaValidationException>("Finvoice XSD rejects an invalid message", () => FinvoiceReader.ValidateSchema(invalid, schemaPath));
+        }
         if (validate) Validate("Finvoice with XML attachment", pdf);
 
         var report = new PdfDocument { PdfA3b = true };

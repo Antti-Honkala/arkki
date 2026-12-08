@@ -120,7 +120,7 @@ Open points, to be checked against a printed original:
 - Positions of the guide texts inside their cells follow the drawing by eye.
 - `PrintScaling /None` is set so viewers print at actual size; printing with "fit to page"
   would shrink the form and the barcode.
-- The sample Finvoice file has not been validated against the Finvoice 3.0 XSD.
+- PDF/A CI validates the extracted sample XML against Finanssiala's Finvoice 3.0 XSD separately from veraPDF.
 
 ## Roadmap
 

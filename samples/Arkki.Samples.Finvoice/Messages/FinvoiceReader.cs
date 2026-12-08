@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text;
+using System.Xml;
 using System.Xml.Linq;
+using System.Xml.Schema;
 
 namespace Arkki.Samples.Finvoice;
 
@@ -26,6 +28,32 @@ public static class FinvoiceReader
     public static FinvoiceInvoice Load(Stream stream) => Read(XDocument.Load(stream));
 
     public static FinvoiceInvoice Parse(string xml) => Read(XDocument.Parse(xml));
+
+    /// <summary>Validates a standalone Finvoice message against a local Finvoice 3.0 XSD.</summary>
+    public static void ValidateSchema(Stream stream, string schemaPath)
+    {
+        var schema = new XmlSchemaSet { XmlResolver = null };
+        using (var file = File.OpenRead(schemaPath))
+        using (var xsd = XmlReader.Create(file, new XmlReaderSettings { XmlResolver = null }))
+            schema.Add("", xsd);
+        schema.Compile();
+        if (!schema.GlobalElements.Contains(new XmlQualifiedName("Finvoice")))
+            throw new InvalidDataException("The schema does not declare a Finvoice root element.");
+
+        var settings = new XmlReaderSettings
+        {
+            ValidationType = ValidationType.Schema,
+            Schemas = schema,
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+        };
+        using var reader = XmlReader.Create(stream, settings);
+        reader.MoveToContent();
+        if (reader.NodeType != XmlNodeType.Element || reader.Name != "Finvoice" || reader.NamespaceURI.Length != 0
+            || reader.GetAttribute("Version") != "3.0")
+            throw new InvalidDataException("Expected a standalone Finvoice message with Version=\"3.0\".");
+        while (reader.Read()) { }
+    }
 
     private static FinvoiceInvoice Read(XDocument doc)
     {
