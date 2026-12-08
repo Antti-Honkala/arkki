@@ -85,11 +85,22 @@ internal static class CertificatePath
         while (path.Count < 16 && !IsSelfSigned(path[^1]))
         {
             X509Certificate2 current = path[^1];
-            X509Certificate2? issuer = pool.FirstOrDefault(c => !path.Contains(c) && X509Signature.Issued(c, current));
+            X509Certificate2? issuer = pool.FirstOrDefault(c => IsIssuer(c, current, path));
             if (issuer is null) break;
             path.Add(issuer);
         }
         return path;
+    }
+
+    private static bool IsIssuer(X509Certificate2 candidate, X509Certificate2 certificate, List<X509Certificate2> path)
+    {
+        try
+        {
+            return !path.Contains(candidate) && X509Signature.Issued(candidate, certificate);
+        }
+        // A loaded certificate can still fail when the platform decodes its fields or opens its key.
+        catch (CryptographicException) { return false; }
+        catch (ArgumentException e) when (e.ParamName == "publicKey") { return false; }
     }
 
     public static bool IsSelfSigned(X509Certificate2 c) => c.SubjectName.RawData.AsSpan().SequenceEqual(c.IssuerName.RawData);

@@ -228,6 +228,7 @@ SHA-256/384/512.
 - **Verification.** `PdfSignatureVerifier` checks integrity, coverage, the PAdES level (B-B to B-LTA), the
   timestamp, the chain to your roots, and revocation with the information in the file. `VerifyAsync`
   fetches what the file lacks. Document timestamps are reported next to the signatures.
+  Unreadable issuer certificates cannot establish a revocation path.
 
 A viewer shows a signature as trusted when the certificate comes from a CA it trusts (for Adobe, the AATL
 or EU trusted lists); a certificate you issued yourself gives a valid but untrusted signature. Not

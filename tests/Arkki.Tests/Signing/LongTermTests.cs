@@ -39,7 +39,7 @@ internal static class LongTermTests
             for (int n = random.Next(1, 4); n > 0; n--) file[tail + random.Next(archived.Length - tail)] = (byte)random.Next(256);
             try { _ = PdfSignatureVerifier.Verify(file, roots); }
             catch (Exception e) when (e is InvalidDataException or NotSupportedException or Arkki.Pdf.PdfPasswordException) { }
-            catch (Exception e) { broken = $"mutation {i}: {e.GetType().Name}: {e.Message}"; }
+            catch (Exception e) { broken = $"mutation {i}: {e}"; }
         }
         Check("verifying a damaged signed file never fails in an unexpected way", broken is null, broken);
     }

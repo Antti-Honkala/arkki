@@ -16,6 +16,11 @@ Found by porting a production invoice from another library to Arkki.
 - A table header's `RowStyle` that sets no background or no rule below now keeps the table's
   `HeaderBackground` and `HeaderRule`; before, giving the header any style dropped both.
 
+### Fixed
+
+- Signature verification skips unreadable issuer candidates when building a revocation path,
+  including certificates that macOS loads but cannot use.
+
 ## [1.0.0-rc.2] - 2026-11-24
 
 Signatures grow from the baseline to the whole of PAdES: visible, long-term, and with keys held elsewhere.
