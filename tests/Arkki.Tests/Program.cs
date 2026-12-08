@@ -1,8 +1,8 @@
 using Arkki.Tests;
 
-if (args is ["--pdfa"])
+if (args is ["--pdfa"] or ["--pdfa", _])
 {
-    PdfA3bTests.Run(validate: true);
+    PdfA3bTests.Run(validate: true, schemaPath: args.Length == 2 ? args[1] : null);
     Console.WriteLine($"{Assert.Passed} passed, {Assert.Failed} failed");
     return Assert.Failed == 0 ? 0 : 1;
 }
