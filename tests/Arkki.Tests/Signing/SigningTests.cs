@@ -18,7 +18,8 @@ internal static class SigningTests
         byte[] original = SampleDocument();
 
         // ---- B-B ----
-        var when = new DateTimeOffset(2026, 11, 24, 3, 0, 0, TimeSpan.FromHours(2));
+        // Use a time within the generated certificate's validity, at PDF date precision.
+        var when = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()).ToOffset(TimeSpan.FromHours(2));
         byte[] signed = PdfSigner.Sign(original, pki.Signer, new PdfSignatureOptions { Reason = "Hyväksytty", Location = "Helsinki", SigningTime = when });
         Check("signing appends: the original bytes are a prefix", signed.AsSpan(0, original.Length).SequenceEqual(original));
         var sigs = PdfSignatureVerifier.Verify(signed, roots);
@@ -29,7 +30,7 @@ internal static class SigningTests
         Check("B-B: signing-certificate-v2 binds the certificate", s.HasSigningCertificateV2);
         Check("B-B: no signing-time attribute", !s.HasSigningTimeAttribute);
         Equal("B-B: level", PadesLevel.BaselineB, s.Level);
-        Equal("B-B: chain to the test root", true, s.ChainTrusted);
+        Check("B-B: chain to the test root", s.ChainTrusted == true, s.Problem);
         Equal("B-B: field name", "Signature1", s.FieldName);
         Equal("B-B: sub-filter", "ETSI.CAdES.detached", s.SubFilter);
         Equal("B-B: reason survives Unicode", "Hyväksytty", s.Reason);
