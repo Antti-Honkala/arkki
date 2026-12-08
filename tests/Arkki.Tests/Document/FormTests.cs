@@ -70,6 +70,17 @@ internal static class FormTests
         string? theirText = External.PopplerText(theirsFilled);
         if (theirText is not null) Check("filled pypdf field shows", theirText.Contains("Uusi nimi"), theirText);
 
+        var reportLabForm = PdfDocument.Open(TestData.Pdf("reportlab-form"));
+        reportLabForm.Form.SetValue("customer", "Updated");
+        byte[] reportLabFilled = reportLabForm.ToArray();
+        External.QpdfClean("filled ReportLab form", reportLabFilled);
+        var reportLabFields = PdfReader.Open(reportLabFilled).GetFormFields().ToDictionary(f => f.Name);
+        Equal("ReportLab form: changed value survives save", "Updated", reportLabFields["customer"].Value);
+        Equal("ReportLab form: untouched value survives save", "A-123", reportLabFields["reference"].Value);
+        string? reportLabPy = External.PyPdf(reportLabFilled,
+            "f = pypdf.PdfReader(sys.argv[1]).get_fields()\nprint(f['customer'].get('/V'), f['reference'].get('/V'))");
+        if (reportLabPy is not null) Check("pypdf reads the changed and untouched ReportLab values", reportLabPy.Trim() == "Updated A-123", reportLabPy);
+
         // A stamp and a form on the same imported page.
         PdfDocument both = PdfDocument.Open(TestData.Pdf("form-pypdf"));
         both.Pages[0].AddTextField("added", 300, 300, 100, 18, "lisätty");

@@ -1,5 +1,6 @@
 using System.Text;
 using Arkki.Pdf;
+using Arkki.Pdf.Internal;
 using Arkki.Pdf.Reading;
 using static Arkki.Tests.Assert;
 
@@ -38,6 +39,17 @@ internal static class MergeTests
         both.ImportPages(link);
         Equal("one imported page", 1, PdfReader.Open(firstBytes).PageCount);
         Check("link to a page that is not imported is dropped", firstBytes.Length < both.ToArray().Length && Count(firstBytes, "Second page") == 0);
+
+        byte[] quartzMerged = PdfDocument.Merge([one, TestData.Pdf("quartz-links")]).ToArray();
+        External.QpdfClean("merged Quartz link", quartzMerged);
+        var quartzReader = PdfReader.Open(quartzMerged);
+        Equal("quartz: merged page count", 3, quartzReader.PageCount);
+        var annotations = quartzReader.Resolve(quartzReader.Pages[2].Dict.Get("Annots")) as PdfArray;
+        var annotation = quartzReader.Resolve(annotations?.Items.SingleOrDefault()) as PdfDict;
+        var action = quartzReader.Resolve(annotation?.Get("A")) as PdfDict;
+        Equal("quartz: URI action stays on the imported page", "URI", (quartzReader.Resolve(action?.Get("S")) as PdfName)?.Encoded);
+        Equal("quartz: link target survives merge", "https://example.com/arkki",
+            quartzReader.Resolve(action?.Get("URI")) is PdfString uri ? PdfSerializer.DecodeText(uri.Bytes) : null);
 
         // Imported pages keep their size, and mixing them with new pages works.
         var mixed = new PdfDocument();
